@@ -51,8 +51,10 @@ import xyz.jpenilla.announcerplus.command.BaseCommand
 import xyz.jpenilla.announcerplus.command.BukkitCommander
 import xyz.jpenilla.announcerplus.command.Commander
 import xyz.jpenilla.announcerplus.command.Commands
+import xyz.jpenilla.announcerplus.command.argument.PlayerList
 import xyz.jpenilla.announcerplus.command.argument.WorldPlayers
 import xyz.jpenilla.announcerplus.command.argument.enum
+import xyz.jpenilla.announcerplus.command.argument.playerListParser
 import xyz.jpenilla.announcerplus.command.argument.positiveInteger
 import xyz.jpenilla.announcerplus.command.argument.worldPlayersParser
 import xyz.jpenilla.announcerplus.config.message.ToastSettings
@@ -91,8 +93,18 @@ class MessageCommands : BaseCommand() {
 
     val send = Category(
       prefix = "send",
-      targetArgument = { CommandComponent.builder("players", multiplePlayerSelectorParser()) },
-      targetExtractor = { it.get<MultiplePlayerSelector>("players").values() }
+      targetArgument = {
+        if (Commands.USES_SERIALIZABLE_ARGUMENTS) {
+          CommandComponent.builder<Commander, PlayerList>("players", playerListParser())
+        } else {
+          CommandComponent.builder<Commander, MultiplePlayerSelector>("players", multiplePlayerSelectorParser())
+        }
+      },
+      targetExtractor = if (Commands.USES_SERIALIZABLE_ARGUMENTS) {
+        TargetExtractor { it.get<PlayerList>("players").players }
+      } else {
+        TargetExtractor { it.get<MultiplePlayerSelector>("players").values() }
+      }
     )
     commands.chatCommand(send, "Broadcasts a chat message to the specified players.")
     commands.toastCommand(send, "Broadcasts a toast to the specified players.")

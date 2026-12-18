@@ -62,7 +62,13 @@ class Commands(plugin: AnnouncerPlus) {
       .decorator { _, _, msg -> ofChildren(Constants.CHAT_PREFIX, msg) }
       .registerTo(commandManager)
 
-    if (commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+    if (USES_SERIALIZABLE_ARGUMENTS) {
+      // cloud-minecraft 2.0.1 does not support Minecraft 26.4's serializable argument model yet.
+      plugin.logger.info("Using legacy command registration for Minecraft 26.4+ compatibility")
+      if (commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+        commandManager.registerAsynchronousCompletions()
+      }
+    } else if (commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
       commandManager.registerBrigadier()
     } else if (commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
       commandManager.registerAsynchronousCompletions()
@@ -108,5 +114,11 @@ class Commands(plugin: AnnouncerPlus) {
     if (registrationPredicate) {
       rootBuilder().literal(literal).apply(lambda).register()
     }
+  }
+
+  companion object {
+    val USES_SERIALIZABLE_ARGUMENTS: Boolean = runCatching {
+      Class.forName("net.minecraft.commands.arguments.SerializableArgument", false, Commands::class.java.classLoader)
+    }.isSuccess
   }
 }
